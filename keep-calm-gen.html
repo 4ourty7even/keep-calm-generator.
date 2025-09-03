@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Keep Calm Meme Generator</title>
+<style>
+  :root{
+    --bg:#111217; --panel:#171a21; --line:#252b3b; --text:#eef1f7; --muted:#aab1c3; --accent:#7aa2ff;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Gill Sans", "Gill Sans MT";
+    display:grid; grid-template-columns: 360px 1fr; min-height:100vh;
+  }
+  #side{background:var(--panel); border-right:1px solid var(--line); padding:16px; overflow:auto}
+  #main{display:flex; align-items:center; justify-content:center; padding:16px; overflow:auto}
+  h1{font-size:18px; margin:0 0 10px 0}
+  .muted{color:var(--muted); font-size:12px}
+  .group{border:1px solid var(--line); background:#12151c; border-radius:12px; padding:12px; margin-bottom:12px}
+  .stack{display:flex; flex-direction:column; gap:8px}
+  .row{display:flex; gap:8px; align-items:center}
+  .two{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+  .three{display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px}
+  label{font-size:12px; color:var(--muted)}
+  input[type="text"], textarea, select, input[type="number"]{
+    width:100%; background:#0e1117; color:var(--text); border:1px solid var(--line);
+    border-radius:8px; padding:10px; outline:none;
+  }
+  textarea{resize:vertical; min-height:68px}
+  input[type="color"]{width:100%; height:36px; padding:0; border-radius:8px; border:1px solid var(--line); background:#0e1117}
+  input[type="range"]{width:100%}
+  button{
+    background:#0e1117; color:var(--text); border:1px solid var(--line);
+    padding:10px 12px; border-radius:8px; cursor:pointer;
+  }
+  button.primary{background:var(--accent); border-color:transparent; color:#07112f}
+  button.ghost{background:transparent}
+  #canvasWrap{width:min(100%, 1200px)}
+  canvas{width:100%; height:auto; display:block; border-radius:12px; background:#000}
+  .preset{display:flex; flex-wrap:wrap; gap:6px}
+  .swatch{
+    width:26px; height:26px; border-radius:6px; border:1px solid var(--line); cursor:pointer;
+  }
+  @media (max-width: 900px){
+    body{grid-template-columns:1fr}
+    #side{order:2}
+    #main{order:1}
+  }
+</style>
+</head>
+<body>
+  <aside id="side">
+    <h1>Keep Calm Meme Generator</h1>
+
+    <div class="group stack">
+      <div class="row">
+        <label><input type="checkbox" id="classic" checked /> Use classic header (“KEEP CALM AND …”)</label>
+      </div>
+
+      <div class="stack" id="classicInputs">
+        <label for="customTail">Your ending text (auto uppercased)</label>
+        <input id="customTail" type="text" placeholder="CARRY ON" value="CARRY ON" />
+      </div>
+
+      <div class="stack" id="freeInputs" style="display:none;">
+        <label for="freeText">Custom lines (use line breaks)</label>
+        <textarea id="freeText" placeholder="KEEP CALM&#10;AND&#10;CARRY ON">KEEP CALM
+AND
+CARRY ON</textarea>
+      </div>
+
+      <div class="row">
+        <button id="balance" title="Re-wrap words into balanced lines">Auto-balance lines</button>
+        <button id="resetText" class="ghost">Reset</button>
+      </div>
+
+      <div class="two">
+        <div class="stack">
+          <label for="lineHeight">Line spacing</label>
+          <input id="lineHeight" type="range" min="0.8" max="1.6" step="0.02" value="1.08" />
+        </div>
+        <div class="stack">
+          <label for="margin">Side margins (%)</label>
+          <input id="margin" type="range" min="6" max="20" step="1" value="10" />
+        </div>
+      </div>
+
+      <div class="stack">
+        <label>Colors</label>
+        <div class="preset">
+          <div class="swatch" data-bg="#C8102E" data-fg="#FFFFFF" title="Classic Red"></div>
+          <div class="swatch" data-bg="#001F3F" data-fg="#FFFFFF" title="Navy"></div>
+          <div class="swatch" data-bg="#111111" data-fg="#FFFFFF" title="Black"></div>
+          <div class="swatch" data-bg="#F5E6C8" data-fg="#111111" title="Cream"></div>
+          <div class="swatch" data-bg="#7D0A0A" data-fg="#FFFFFF" title="Burgundy"></div>
+          <div class="swatch" data-bg="#1B5E20" data-fg="#FFFFFF" title="Green"></div>
+        </div>
+        <div class="two">
+          <div class="stack">
+            <label for="bg">Background</label>
+            <input id="bg" type="color" value="#C8102E" />
+          </div>
+          <div class="stack">
+            <label for="fg">Text/Crown</label>
+            <input id="fg" type="color" value="#FFFFFF" />
+          </div>
+        </div>
+      </div>
+
+      <div class="group stack">
+        <label>Crown</label>
+        <div class="row">
+          <label><input type="checkbox" id="showCrown" checked /> Show crown</label>
+        </div>
+        <div class="two">
+          <div class="stack">
+            <label for="crownSize">Crown size (%)</label>
+            <input id="crownSize" type="range" min="6" max="24" step="1" value="15" />
+          </div>
+          <div class="stack">
+            <label for="crownGap">Gap under crown (px)</label>
+            <input id="crownGap" type="range" min="0" max="80" step="2" value="24" />
+          </div>
+        </div>
+      </div>
+
+      <div class="group two">
+        <button id="download" class="primary">Download PNG</button>
+        <button id="copy">Copy to Clipboard</button>
+      </div>
+
+      <div class="muted">
+        Tip: Use short words and more lines for that punchy Keep-Calm look. The generator auto fits text to the poster width.
+      </div>
+    </div>
+
+    <div class="group">
+      <label class="muted">Canvas size</label>
+      <div class="three">
+        <button class="size" data-w="1200" data-h="1800">1200×1800</button>
+        <button class="size" data-w="1600" data-h="2400">1600×2400</button>
+        <button class="size" data-w="2000" data-h="3000">2000×3000</button>
+      </div>
+    </div>
+  </aside>
+
+  <main id="main">
+    <div id="canvasWrap">
+      <canvas id="poster" width="1200" height="1800" aria-label="Keep Calm poster"></canvas>
+    </div>
+  </main>
+
+<script>
+(function(){
+  // ===== Canvas & DPR setup =====
+  const canvas = document.getElementById('poster');
+  const ctx = canvas.getContext('2d');
+  const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2)); // cap for sanity
+
+  function setCanvasSize(w, h){
+    canvas.style.width = w + 'px';
+    canvas.style.height = (h * (canvas.clientWidth / w)) + 'px'; // visually responsive
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  // Maintain logical dimensions separate from device pixels
+  let logical = {w:1200, h:1800};
+  setCanvasSize(logical.w, logical.h);
+
+  // ===== Controls =====
+  const classic = document.getElementById('classic');
+  const classicInputs = document.getElementById('classicInputs');
+  const freeInputs = document.getElementById('freeInputs');
+  const customTail = document.getElementById('customTail');
+  const freeText = document.getElementById('freeText');
+  const lineHeightEl = document.getElementById('lineHeight');
+  const marginEl = document.getElementById('margin');
+  const bgEl = document.getElementById('bg');
+  const fgEl = document.getElementById('fg');
+  const balanceBtn = document.getElementById('balance');
+  const resetTextBtn = document.getElementById('resetText');
+  const showCrown = document.getElementById('showCrown');
+  const crownSize = document.getElementById('crownSize');
+  const crownGap = document.getElementById('crownGap');
+  const downloadBtn = document.getElementById('download');
+  const copyBtn = document.getElementById('copy');
+  const sizeButtons = Array.from(document.querySelectorAll('.size'));
+  const swatches = Array.from(document.querySelectorAll('.swatch'));
+
+  // ===== Defaults =====
+  let state = {
+    bg: '#C8102E',
+    fg: '#FFFFFF',
+    marginPct: 10,
+    lineHeight: 1.08,
+    useClassic: true,
+    tail: 'CARRY ON',
+    customLines: ['KEEP CALM','AND','CARRY ON'],
+    crown: {show:true, sizePct:15, gap:24}
+  };
+
+  // ===== Crown path (stylized) =====
+  const crownPath = new Path2D(
+    "M 0 40 L 30 0 L 60 40 L 90 0 L 120 40 L 150 0 L 180 40 L 180 70 L 0 70 Z"
+  );
+  const crownJewels = new Path2D("M 15 70 h150 v18 h-150 z");
+
+  function drawCrown(cx, topY, color, width){
+    ctx.save();
+    ctx.fillStyle = color;
+    const scale = width / 180;
+    ctx.translate(cx - width/2, topY);
+    ctx.scale(scale, scale);
+    ctx.fill(crownPath);
+    ctx.fill(crownJewels);
+    ctx.restore();
+  }
+
+  // ===== Text helpers =====
+  const FONT_STACK = "'Gill Sans', 'Gill Sans MT', Impact, 'Arial Black', Helvetica, Arial, sans-serif";
+
+  function buildLines(){
+    if(state.useClassic){
+      const tail = (state.tail || '').toUpperCase().trim();
+      const tailLines = tail.length ? smartWrap(tail) : [];
+      return ['KEEP CALM', 'AND', ...tailLines];
+    } else {
+      return (state.customLines.join('\\n') || '')
+        .toUpperCase()
+        .split('\\n')
+        .map(s => s.trim())
+        .filter(Boolean);
+    }
+  }
+
+  // Try to wrap words into lines of similar visual width
+  function smartWrap(text){
+    const words = text.split(/\\s+/).filter(Boolean);
+    if(words.length <= 1) return [text.toUpperCase()];
+    const maxLines = Math.min(4, Math.max(2, Math.ceil(words.length/2)));
+    const target = Math.ceil(text.length / maxLines);
+    const lines = [];
+    let cur = [];
+    let len = 0;
+    for(const w of words){
+      if((len + w.length + (cur.length?1:0)) <= target || cur.length===0){
+        cur.push(w); len += w.length + (cur.length>1?1:0);
+      } else {
+        lines.push(cur.join(' '));
+        cur = [w]; len = w.length;
+      }
+    }
+    if(cur.length) lines.push(cur.join(' '));
+    return lines;
+  }
+
+  function measureLineSize(lines, basePx){
+    ctx.save();
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'center';
+    ctx.font = `700 ${basePx}px ${FONT_STACK}`;
+    let largest = 0;
+    for(const line of lines){
+      const w = ctx.measureText(line).width;
+      largest = Math.max(largest, w);
+    }
+    ctx.restore();
+    return largest;
+  }
+
+  function findFontSize(lines, maxWidth){
+    let lo = 8, hi = 400, best = 48;
+    while(lo <= hi){
+      const mid = Math.floor((lo+hi)/2);
+      const w = measureLineSize(lines, mid);
+      if(w <= maxWidth){ best = mid; lo = mid + 1; } else { hi = mid - 1; }
+    }
+    return best;
+  }
+
+  // ===== Render =====
+  function render(){
+    const W = logical.w, H = logical.h;
+    const margin = (state.marginPct/100) * W;
+    const usableW = W - margin*2;
+
+    // Background
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle = state.bg;
+    ctx.fillRect(0,0,W,H);
+
+    const lines = buildLines();
+    const fontSize = findFontSize(lines, usableW);
+    const lh = fontSize * state.lineHeight;
+
+    let y = margin + 20;
+
+    // Crown
+    if(state.crown.show){
+      const crownW = (state.crown.sizePct/100) * W;
+      drawCrown(W/2, y, state.fg, crownW);
+      y += (crownW * 0.45) + state.crown.gap;
+    }
+
+    const textHeight = lines.length * lh;
+    const remainingTop = y;
+    const remainingH = H - remainingTop - margin;
+    let textStartY = remainingTop + Math.max(0, (remainingH - textHeight)/2);
+
+    // Draw text
+    ctx.save();
+    ctx.fillStyle = state.fg;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = `700 ${fontSize}px ${FONT_STACK}`;
+    ctx.lineJoin = 'round';
+    ctx.miterLimit = 2;
+    ctx.lineWidth = 0;
+    for(let i=0;i<lines.length;i++){
+      const line = lines[i];
+      const yy = textStartY + i*lh;
+      if(ctx.lineWidth>0) ctx.strokeText(line, W/2, yy);
+      ctx.fillText(line, W/2, yy);
+    }
+    ctx.restore();
+  }
+
+  function renderTo(ctx2, scale){
+    const W = logical.w*scale, H = logical.h*scale;
+    const margin = (state.marginPct/100) * W;
+
+    ctx2.setTransform(1,0,0,1,0,0);
+    ctx2.clearRect(0,0,W,H);
+    ctx2.fillStyle = state.bg;
+    ctx2.fillRect(0,0,W,H);
+
+    const lines = buildLines();
+    const usableW = W - margin*2;
+
+    function measureLineSizeScaled(lines, basePx){
+      ctx2.save();
+      ctx2.textBaseline = 'alphabetic';
+      ctx2.textAlign = 'center';
+      ctx2.font = `700 ${basePx}px ${FONT_STACK}`;
+      let largest = 0;
+      for(const line of lines){
+        const w = ctx2.measureText(line).width;
+        largest = Math.max(largest, w);
+      }
+      ctx2.restore();
+      return largest;
+    }
+    let lo = 8*scale, hi = 400*scale, best = 48*scale;
+    while(lo <= hi){
+      const mid = Math.floor((lo+hi)/2);
+      const w = measureLineSizeScaled(lines, mid);
+      if(w <= usableW){ best = mid; lo = mid + 1; } else { hi = mid - 1; }
+    }
+    const fontSize = best;
+    const lh = fontSize * state.lineHeight;
+
+    let y = margin + 20*scale;
+
+    if(state.crown.show){
+      const crownW = (state.crown.sizePct/100) * W;
+      ctx2.save();
+      ctx2.fillStyle = state.fg;
+      const scaleC = (crownW / 180);
+      ctx2.translate(W/2 - crownW/2, y);
+      ctx2.scale(scaleC, scaleC);
+      ctx2.fill(crownPath);
+      ctx2.fill(crownJewels);
+      ctx2.restore();
+      y += (crownW * 0.45) + state.crown.gap*scale;
+    }
+
+    const textHeight = lines.length * lh;
+    const remainingTop = y;
+    const remainingH = H - remainingTop - margin;
+    let textStartY = remainingTop + Math.max(0, (remainingH - textHeight)/2);
+
+    ctx2.save();
+    ctx2.fillStyle = state.fg;
+    ctx2.textAlign = 'center';
+    ctx2.textBaseline = 'alphabetic';
+    ctx2.font = `700 ${fontSize}px ${FONT_STACK}`;
+    ctx2.lineJoin = 'round';
+    ctx2.miterLimit = 2;
+    ctx2.lineWidth = 0;
+    for(let i=0;i<lines.length;i++){
+      const line = lines[i];
+      const yy = textStartY + i*lh;
+      if(ctx2.lineWidth>0) ctx2.strokeText(line, W/2, yy);
+      ctx2.fillText(line, W/2, yy);
+    }
+    ctx2.restore();
+  }
+
+  function updateAndRender(){ render(); }
+
+  // ===== Events & bindings =====
+  classic.addEventListener('change', ()=>{
+    state.useClassic = classic.checked;
+    classicInputs.style.display = state.useClassic ? '' : 'none';
+    freeInputs.style.display = state.useClassic ? 'none' : '';
+    updateAndRender();
+  });
+
+  customTail.addEventListener('input', ()=>{
+    state.tail = customTail.value;
+    updateAndRender();
+  });
+
+  freeText.addEventListener('input', ()=>{
+    state.customLines = freeText.value.split('\\n');
+    updateAndRender();
+  });
+
+  lineHeightEl.addEventListener('input', ()=>{
+    state.lineHeight = parseFloat(lineHeightEl.value);
+    updateAndRender();
+  });
+
+  marginEl.addEventListener('input', ()=>{
+    state.marginPct = parseInt(marginEl.value,10);
+    updateAndRender();
+  });
+
+  bgEl.addEventListener('input', ()=>{ state.bg = bgEl.value; updateAndRender(); });
+  fgEl.addEventListener('input', ()=>{ state.fg = fgEl.value; updateAndRender(); });
+
+  showCrown.addEventListener('change', ()=>{ state.crown.show = showCrown.checked; updateAndRender(); });
+  crownSize.addEventListener('input', ()=>{ state.crown.sizePct = parseInt(crownSize.value,10); updateAndRender(); });
+  crownGap.addEventListener('input', ()=>{ state.crown.gap = parseInt(crownGap.value,10); updateAndRender(); });
+
+  balanceBtn.addEventListener('click', ()=>{
+    if(state.useClassic){
+      const t = (customTail.value || '').trim();
+      customTail.value = smartWrap(t).join('\\n');
+      state.tail = customTail.value.replace(/\\n/g,' ');
+    } else {
+      const words = freeText.value.replace(/\\n+/g,' ').trim();
+      freeText.value = smartWrap(words).join('\\n');
+      state.customLines = freeText.value.split('\\n');
+    }
+    updateAndRender();
+  });
+
+  resetTextBtn.addEventListener('click', ()=>{
+    if(state.useClassic){
+      customTail.value = 'CARRY ON';
+      state.tail = 'CARRY ON';
+    } else {
+      freeText.value = 'KEEP CALM\\nAND\\nCARRY ON';
+      state.customLines = ['KEEP CALM','AND','CARRY ON'];
+    }
+    updateAndRender();
+  });
+
+  sizeButtons.forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      logical.w = parseInt(btn.dataset.w,10);
+      logical.h = parseInt(btn.dataset.h,10);
+      setCanvasSize(logical.w, logical.h);
+      updateAndRender();
+    });
+  });
+
+  swatches.forEach(sw=>{
+    sw.style.background = sw.dataset.bg;
+    sw.addEventListener('click', ()=>{
+      const bg = sw.dataset.bg, fg = sw.dataset.fg;
+      state.bg = bg; state.fg = fg;
+      bgEl.value = toHex(bg); fgEl.value = toHex(fg);
+      updateAndRender();
+    });
+  });
+
+  const downloadBtn = document.getElementById('download');
+  const copyBtn = document.getElementById('copy');
+
+  downloadBtn.addEventListener('click', ()=>{
+    const link = document.createElement('a');
+    link.download = 'keep-calm.png';
+    const tmp = document.createElement('canvas');
+    tmp.width = logical.w * 2;
+    tmp.height = logical.h * 2;
+    const tctx = tmp.getContext('2d');
+    renderTo(tctx, 2);
+    link.href = tmp.toDataURL('image/png');
+    link.click();
+  });
+
+  copyBtn.addEventListener('click', async ()=>{
+    const tmp = document.createElement('canvas');
+    tmp.width = logical.w * 2;
+    tmp.height = logical.h * 2;
+    const tctx = tmp.getContext('2d');
+    renderTo(tctx, 2);
+    tmp.toBlob(async (blob)=>{
+      try{
+        await navigator.clipboard.write([new ClipboardItem({'image/png': blob})]);
+        copyBtn.textContent = 'Copied!';
+        setTimeout(()=>copyBtn.textContent='Copy to Clipboard', 1200);
+      }catch(e){
+        alert('Clipboard copy failed. You can still download.');
+      }
+    }, 'image/png');
+  });
+
+  function toHex(c){
+    const el = document.createElement('div');
+    el.style.color = c;
+    document.body.appendChild(el);
+    const rgb = getComputedStyle(el).color.match(/\\d+/g).map(Number);
+    document.body.removeChild(el);
+    if(!rgb) return c;
+    const [r,g,b]=rgb;
+    return '#'+[r,g,b].map(n=>n.toString(16).padStart(2,'0')).join('').toUpperCase();
+  }
+
+  // Initial render & resize handling
+  render();
+  window.addEventListener('resize', ()=>{
+    setCanvasSize(logical.w, logical.h);
+    render();
+  });
+})();
+</script>
+</body>
+</html>
